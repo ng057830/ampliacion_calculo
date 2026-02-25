@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Interactivo: Ampliación de Cálculo</title>
+
+  <!-- MathJax -->
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)'], ['$', '$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    :root{
+      --bg-1:#eef4ff;
+      --bg-2:#f8fbff;
+      --card:#ffffff;
+      --text:#1f2a44;
+      --muted:#6b7894;
+      --primary:#3b82f6;
+      --primary-2:#2563eb;
+      --success:#16a34a;
+      --success-bg:#ecfdf3;
+      --danger:#dc2626;
+      --danger-bg:#fef2f2;
+      --warning:#d97706;
+      --warning-bg:#fff7ed;
+      --line:#e5eaf3;
+      --shadow:0 16px 40px rgba(31, 42, 68, 0.10);
+      --radius-xl:20px;
+      --radius-lg:14px;
+      --radius-md:10px;
+      --transition:220ms ease;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, #dbeafe 0%, transparent 35%),
+        radial-gradient(circle at 90% 15%, #e0f2fe 0%, transparent 35%),
+        linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .app-shell {
+      width: min(920px, 100%);
+    }
+
+    #quiz-container {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .top-bar {
+      padding: 18px 20px 10px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.75));
+    }
+
+    .top-row {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 240px;
+    }
+
+    .title-badge {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(37,99,235,.25);
+    }
+
+    .title-text h1 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .title-text p {
+      margin: 2px 0 0;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: .84rem;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .pill strong { font-weight: 800; }
+
+    .progress-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #edf2fb;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #e6edf8;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), #60a5fa);
+      transition: width 350ms ease;
+      position: relative;
+    }
+
+    .progress-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 28px;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.45));
+    }
+
+    #quiz-content {
+      padding: 18px 20px 20px;
+    }
+
+    .question-card {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(31,42,68,0.04);
+    }
+
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    #question-count {
+      font-size: .88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .source-chip {
+      font-size: .78rem;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #f1f5ff;
+      color: #3157b9;
+      border: 1px solid #dfe8ff;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #question-text {
+      font-size: 1.08rem;
+      line-height: 1.55;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      text-align: left;
+    }
+
+    .question-help {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: .94rem;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
+      user-select: none;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: #f8fbff;
+      border-color: #d8e3f7;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(37,99,235,.20);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 22px rgba(37,99,235,.24);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      border: 1px solid #dbe7ff;
+      color: #2f5cc0;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f3f7ff;
+    }
+
+    .kbd {
+      font-size: .72rem;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-weight: 700;
+    }
+
+    .options-container {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 2px solid #dce7fb;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all var(--transition);
+      color: var(--text);
+      line-height: 1.45;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #9fc4ff;
+      background: #f8fbff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 16px rgba(59,130,246,.08);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-index {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      border: 1px solid #dfe6f4;
+      background: #f9fbff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: .85rem;
+      color: #435273;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .option-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .option-btn.selected {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+
+    .option-btn.correct-answer {
+      border-color: #86efac;
+      background: #f0fdf4;
+      box-shadow: inset 0 0 0 1px rgba(22,163,74,.08);
+    }
+
+    .option-btn.wrong-answer {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      box-shadow: inset 0 0 0 1px rgba(220,38,38,.08);
+    }
+
+    .option-btn.correct-answer .option-index {
+      background: #dcfce7;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .option-btn.wrong-answer .option-index {
+      background: #fee2e2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .option-badge {
+      margin-left: auto;
+      font-size: .78rem;
+      border-radius: 999px;
+      padding: 3px 8px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .option-badge.ok {
+      color: #166534;
+      background: #dcfce7;
+      border-color: #bbf7d0;
+    }
+
+    .option-badge.no {
+      color: #991b1b;
+      background: #fee2e2;
+      border-color: #fecaca;
+    }
+
+    .hint-panel {
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px dashed #f4c089;
+      background: var(--warning-bg);
+      color: #7c4a0f;
+      padding: 12px 13px;
+      display: none;
+      text-align: left;
+      line-height: 1.45;
+      animation: fadeIn .22s ease;
+    }
+
+    .hint-panel.visible {
+      display: block;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      font-weight: 600;
+      padding: 13px 14px;
+      border-radius: 12px;
+      display: none;
+      text-align: left;
+      line-height: 1.45;
+      border: 1px solid transparent;
+      animation: fadeIn .22s ease;
+    }
+
+    .feedback.correct {
+      display: block;
+      background: var(--success-bg);
+      color: #14532d;
+      border-color: #bbf7d0;
+    }
+
+    .feedback.wrong {
+      display: block;
+      background: var(--danger-bg);
+      color: #7f1d1d;
+      border-color: #fecaca;
+    }
+
+    .feedback strong {
+      font-weight: 800;
+    }
+
+    .actions-row {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .micro-help {
+      color: var(--muted);
+      font-size: .82rem;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .result-screen {
+      display: grid;
+      gap: 14px;
+      text-align: center;
+      padding: 10px 4px 6px;
+    }
+
+    .result-head {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+    }
+
+    .result-emoji {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 1.9rem;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border: 1px solid #dce9ff;
+    }
+
+    .result-screen h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      color: #1e3a8a;
+    }
+
+    .score-big {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .score-big span {
+      color: var(--primary-2);
+    }
+
+    .result-sub {
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .stat-card {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-card .label {
+      color: var(--muted);
+      font-size: .78rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-card .value {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .fade-up {
+      animation: fadeUp .28s ease;
+    }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0,0,0,0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 640px){
+      body { padding: 10px; }
+      .top-bar { padding: 14px 14px 10px; }
+      #quiz-content { padding: 14px; }
+      .question-card { padding: 12px; }
+      #question-text { font-size: 1rem; }
+      .option-btn { padding: 11px 12px; }
+      .result-stats { grid-template-columns: 1fr; }
+      .actions-row { align-items: stretch; }
+      .actions-row .btn-primary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="quiz-container" aria-live="polite">
+      <div class="top-bar">
+        <div class="top-row">
+          <div class="title-wrap">
+            <div class="title-badge">∫</div>
+            <div class="title-text">
+              <h1>Quiz Interactivo · Ampliación de Cálculo</h1>
+              <p>Con soporte, pistas, retroalimentación y progreso en tiempo real</p>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="pill">✅ Aciertos: <strong id="score-pill">0</strong></div>
+            <div class="pill">🎯 Precisión: <strong id="accuracy-pill">0%</strong></div>
+            <div class="pill">⌨️ Atajos: <span class="kbd">1–4</span> <span class="kbd">H</span> <span class="kbd">Enter</span></div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span id="progress-label-left">Progreso</span>
+            <span id="progress-label-right">0%</span>
+          </div>
+          <div class="progress-track" aria-label="Progreso del cuestionario">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quiz-content">
+        <div class="question-card fade-up">
+          <div class="question-meta">
+            <div id="question-count">Pregunta 1 de 15</div>
+            <div id="source-chip" class="source-chip" title="Referencia de apuntes">📘 <span>[1]</span></div>
+          </div>
+
+          <div class="question" id="question-text">Cargando pregunta...</div>
+
+          <div class="question-help">
+            <button id="hint-btn" class="btn btn-secondary" type="button" aria-expanded="false">
+              💡 Ver pista <span class="kbd">H</span>
+            </button>
+          </div>
+
+          <div id="hint-text" class="hint-panel" role="note"></div>
+
+          <div class="options-container" id="options-container" role="group" aria-label="Opciones de respuesta"></div>
+
+          <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+          <div class="actions-row">
+            <div class="micro-help" id="micro-help">
+              <span>Selecciona una opción para continuar.</span>
+            </div>
+            <button class="btn btn-primary" id="next-btn" type="button" style="display:none;">
+              Siguiente pregunta →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "¿Cómo se define la suma de vectores \\(x + y\\) en \\(\\mathbb{R}^n\\)?",
+        options: [
+          "\\((x_1+y_1, x_2+y_2, ..., x_m+y_m)\\)",
+          "\\((x_1 y_1, x_2 y_2, ..., x_n y_n)\\)",
+          "\\(\\sum_{i=1}^n x_i y_i\\)",
+          "\\(\\sqrt{x_1^2 + ... + x_n^2}\\)"
+        ],
+        correct: 0,
+        hint: "Se realiza componente a componente según tus apuntes del Tema 1.",
+        source: "[1]"
+      },
+      {
+        question: "¿Qué nombre recibe la desigualdad \\(|\\langle x, y \\rangle|^2 \\leq \\langle x, x \\rangle \\langle y, y \\rangle\\)?",
+        options: [
+          "Desigualdad Triangular",
+          "Desigualdad de Cauchy-Schwarz",
+          "Teorema de Weierstrass",
+          "Propiedad Asociativa"
+        ],
+        correct: 1,
+        hint: "Es una propiedad fundamental del producto escalar descrita en la Propiedad 1.3.",
+        source: "[2]"
+      },
+      {
+        question: "Según la definición 1.4, ¿cómo se expresa la norma euclídea \\(||x||\\)?",
+        options: [
+          "\\(\\sum |x_i|\\)",
+          "\\(\\sup |x_i|\\)",
+          "\\((\\langle x, x \\rangle)^{1/2}\\)",
+          "\\(\\langle x, y \\rangle\\)"
+        ],
+        correct: 2,
+        hint: "Está relacionada directamente con el producto escalar de un vector por sí mismo.",
+        source: "[4]"
+      },
+      {
+        question: "¿Cuál es el valor de la norma \\(||x||_\\infty\\) para el punto \\(x = (1, -2, 3)\\)?",
+        options: ["6", "1", "3", "14"],
+        correct: 2,
+        hint: "La norma infinito toma el máximo de los valores absolutos de las componentes.",
+        source: "[4]"
+      },
+      {
+        question: "¿Cómo se define la distancia \\(d(x, y)\\) entre dos puntos en \\(\\mathbb{R}^n\\)?",
+        options: [
+          "\\(||x + y||\\)",
+          "\\(||x - y||\\)",
+          "\\(\\langle x, y \\rangle\\)",
+          "\\(||x|| \\cdot ||y||\\)"
+        ],
+        correct: 1,
+        hint: "Es la norma del vector diferencia entre ambos puntos.",
+        source: "[5]"
+      },
+      {
+        question: "¿Qué caracteriza a un conjunto abierto \\(E\\) en \\(\\mathbb{R}^n\\)?",
+        options: [
+          "Todos sus puntos son interiores",
+          "Contiene a todos sus puntos frontera",
+          "Es un producto de intervalos cerrados",
+          "Es igual a su adherencia"
+        ],
+        correct: 0,
+        hint: "Revisa la definición de conjunto abierto en la página sobre puntos interiores.",
+        source: "[6]"
+      },
+      {
+        question: "Según el Teorema de Heine-Borel, un subconjunto \\(K\\) de \\(\\mathbb{R}^n\\) es compacto si y solo si es:",
+        options: [
+          "Abierto y acotado",
+          "Cerrado y acotado",
+          "Solo cerrado",
+          "Solo acotado"
+        ],
+        correct: 1,
+        hint: "Es la Definición 2.9 de tus notas.",
+        source: "[7]"
+      },
+      {
+        question: "¿Cuál es una propiedad del límite de una función si este existe?",
+        options: [
+          "Puede tomar varios valores",
+          "El límite es único",
+          "Depende de la trayectoria",
+          "Siempre es cero"
+        ],
+        correct: 1,
+        hint: "Revisa la Proposición 3.3 sobre la unicidad del límite.",
+        source: "[8]"
+      },
+      {
+        question: "Para que el límite global \\(\\lim_{x \\to a} f(x)\\) exista, ¿qué debe ocurrir con los límites reiterados si existen?",
+        options: [
+          "Deben ser diferentes",
+          "Deben ser iguales",
+          "No importa su valor",
+          "Uno debe ser infinito"
+        ],
+        correct: 1,
+        hint: "Si los límites reiterados existen y son distintos, el límite global no existe.",
+        source: "[9]"
+      },
+      {
+        question: "En el ejemplo \\(f(x,y) = \\frac{xy}{x^2+y^2}\\), ¿cuál es el límite al aproximarse por \\(y = x\\)?",
+        options: ["0", "1", "1/2", "No existe"],
+        correct: 2,
+        hint: "Sustituye \\(y\\) por \\(x\\) en la expresión y simplifica.",
+        source: "[10]"
+      },
+      {
+        question: "¿Cuándo se dice que \\(f\\) es continua en un punto \\(a\\)?",
+        options: [
+          "Si \\(\\lim_{x \\to a} f(x) = f(a)\\)",
+          "Si \\(f(a) = 0\\)",
+          "Si el límite es infinito",
+          "Si la función no está definida en \\(a\\)"
+        ],
+        correct: 0,
+        hint: "Es la Definición 4.1 de la sección de Continuidad.",
+        source: "[11]"
+      },
+      {
+        question: "¿Qué afirma el Teorema de Weierstrass (Corolario 4.6)?",
+        options: [
+          "Toda función es continua",
+          "Una función continua en un compacto alcanza sus extremos (máximo y mínimo)",
+          "Un conjunto abierto siempre es compacto",
+          "El límite de una suma es la suma de los límites"
+        ],
+        correct: 1,
+        hint: "Habla sobre el comportamiento de funciones continuas en conjuntos cerrados y acotados.",
+        source: "[12]"
+      },
+      {
+        question: "Si \\(f\\) es continua y \\(E\\) es un abierto de \\(\\mathbb{R}^n\\), ¿cómo es el conjunto \\(f^{-1}(E)\\)?",
+        options: ["Cerrado", "Compacto", "Abierto en el dominio", "Vacío"],
+        correct: 2,
+        hint: "Es una caracterización por preimágenes de la continuidad.",
+        source: "[12]"
+      },
+      {
+        question: "¿Qué es un punto de acumulación \\(a\\) de un conjunto \\(A\\)?",
+        options: [
+          "Un punto que pertenece a \\(A\\)",
+          "Toda bola de centro \\(a\\) contiene puntos de \\(A\\) distintos de \\(a\\)",
+          "Un punto que no está en la frontera",
+          "Un punto cuya norma es cero"
+        ],
+        correct: 1,
+        hint: "Revisa la Definición 2.7.",
+        source: "[13]"
+      },
+      {
+        question: "Si \\(f(x,y) = (x^2+y, x^2)\\), ¿cuál es su componente \\(f_1(x,y)\\)?",
+        options: ["\\(x^2\\)", "\\(x^2+y\\)", "\\(y\\)", "\\(x+y\\)"],
+        correct: 1,
+        hint: "Las componentes son las funciones reales que forman la función vectorial.",
+        source: "[14]"
+      }
+    ];
+
+    // Estado
+    let currentQuestion = 0;
+    let score = 0;
+    let hasAnswered = false;
+    let hintVisible = false;
+    let selectedAnswerIndex = null;
+
+    // Elementos
+    const el = {
+      questionCount: document.getElementById('question-count'),
+      questionText: document.getElementById('question-text'),
+      optionsContainer: document.getElementById('options-container'),
+      hintBtn: document.getElementById('hint-btn'),
+      hintText: document.getElementById('hint-text'),
+      feedback: document.getElementById('feedback'),
+      nextBtn: document.getElementById('next-btn'),
+      progressBar: document.getElementById('progress-bar'),
+      progressLeft: document.getElementById('progress-label-left'),
+      progressRight: document.getElementById('progress-label-right'),
+      scorePill: document.getElementById('score-pill'),
+      accuracyPill: document.getElementById('accuracy-pill'),
+      sourceChip: document.getElementById('source-chip').querySelector('span'),
+      quizContent: document.getElementById('quiz-content'),
+      microHelp: document.getElementById('micro-help')
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function updateTopStats() {
+      el.scorePill.textContent = score;
+      const answered = currentQuestion; // antes de responder la actual
+      const attempted = hasAnswered ? currentQuestion + 1 : currentQuestion;
+      const denominator = Math.max(1, attempted);
+      const acc = Math.round((score / denominator) * 100);
+      el.accuracyPill.textContent = `${attempted === 0 ? 0 : acc}%`;
+    }
+
+    function updateProgress() {
+      // Si ya respondió la actual, mostrar progreso incluyendo la actual
+      const completed = hasAnswered ? (currentQuestion + 1) : currentQuestion;
+      const total = quizData.length;
+      const percent = Math.round((completed / total) * 100);
+
+      el.progressBar.style.width = `${percent}%`;
+      el.progressLeft.textContent = `Progreso • ${completed}/${total}`;
+      el.progressRight.textContent = `${percent}%`;
+    }
+
+    async function typesetMath(target = null) {
+      if (!window.MathJax || !MathJax.typesetPromise) return;
+      try {
+        if (MathJax.typesetClear) {
+          MathJax.typesetClear(target ? [target] : undefined);
+        }
+        await MathJax.typesetPromise(target ? [target] : undefined);
+      } catch (e) {
+        console.warn('MathJax error:', e);
+      }
+    }
+
+    function renderQuestion() {
+      const q = quizData[currentQuestion];
+
+      hasAnswered = false;
+      hintVisible = false;
+      selectedAnswerIndex = null;
+
+      el.questionCount.textContent = `Pregunta ${currentQuestion + 1} de ${quizData.length}`;
+      el.sourceChip.textContent = q.source || "[—]";
+      el.questionText.innerHTML = q.question;
+
+      el.hintText.textContent = q.hint || "";
+      el.hintText.classList.remove('visible');
+      el.hintBtn.setAttribute('aria-expanded', 'false');
+      el.hintBtn.disabled = false;
+
+      el.feedback.className = 'feedback';
+      el.feedback.style.display = 'none';
+      el.feedback.innerHTML = '';
+
+      el.nextBtn.style.display = 'none';
+      el.nextBtn.textContent = currentQuestion === quizData.length - 1 ? 'Ver resultados →' : 'Siguiente pregunta →';
+      el.nextBtn.disabled = true;
+
+      el.microHelp.innerHTML = `<span>Selecciona una opción para continuar.</span>`;
+
+      el.optionsContainer.innerHTML = '';
+
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.type = 'button';
+        btn.dataset.index = index;
+        btn.setAttribute('aria-label', `Opción ${index + 1}`);
+        btn.innerHTML = `
+          <span class="option-index">${index + 1}</span>
+          <span class="option-text">${opt}</span>
+        `;
+        btn.addEventListener('click', () => checkAnswer(index));
+        el.optionsContainer.appendChild(btn);
+      });
+
+      updateTopStats();
+      updateProgress();
+
+      // Animación de entrada
+      const questionCard = document.querySelector('.question-card');
+      questionCard.classList.remove('fade-up');
+      // Force reflow
+      void questionCard.offsetWidth;
+      questionCard.classList.add('fade-up');
+
+      typesetMath(document.getElementById('quiz-content'));
+    }
+
+    function showHint() {
+      if (hintVisible) {
+        el.hintText.classList.remove('visible');
+        el.hintBtn.setAttribute('aria-expanded', 'false');
+        el.hintBtn.innerHTML = `💡 Ver pista <span class="kbd">H</span>`;
+        hintVisible = false;
+      } else {
+        el.hintText.classList.add('visible');
+        el.hintBtn.setAttribute('aria-expanded', 'true');
+        el.hintBtn.innerHTML = `🙈 Ocultar pista <span class="kbd">H</span>`;
+        hintVisible = true;
+      }
+      typesetMath(el.hintText);
+    }
+
+    function markOption(button, type, badgeText) {
+      if (type === 'correct') button.classList.add('correct-answer');
+      if (type === 'wrong') button.classList.add('wrong-answer');
+
+      const badge = document.createElement('span');
+      badge.className = `option-badge ${type === 'correct' ? 'ok' : 'no'}`;
+      badge.textContent = badgeText;
+      button.appendChild(badge);
+    }
+
+    function checkAnswer(selected) {
+      if (hasAnswered) return;
+
+      const q = quizData[currentQuestion];
+      const optionButtons = Array.from(document.querySelectorAll('.option-btn'));
+
+      hasAnswered = true;
+      selectedAnswerIndex = selected;
+
+      optionButtons.forEach(btn => btn.disabled = true);
+
+      // Marca selección
+      const selectedBtn = optionButtons[selected];
+      if (selectedBtn) selectedBtn.classList.add('selected');
+
+      const correctBtn = optionButtons[q.correct];
+
+      // Resalta correctas/incorrectas
+      if (selected === q.correct) {
+        score++;
+        markOption(correctBtn, 'correct', 'Correcta');
+        el.feedback.className = 'feedback correct';
+        el.feedback.style.display = 'block';
+        el.feedback.innerHTML = `
+          <strong>¡Correcto!</strong> Muy bien. <br>
+          <span>Referencia: ${escapeHtml(q.source || "[—]")} · ${escapeHtml(q.hint || "")}</span>
+        `;
+        el.microHelp.innerHTML = `<span>✅ Respuesta validada. Puedes continuar.</span>`;
+      } else {
+        if (selectedBtn) markOption(selectedBtn, 'wrong', 'Tu elección');
+        if (correctBtn) markOption(correctBtn, 'correct', 'Correcta');
+
+        el.feedback.className = 'feedback wrong';
+        el.feedback.style.display = 'block';
+        el.feedback.innerHTML = `
+          <strong>Incorrecto.</strong> La respuesta correcta es:
+          <div style="margin-top:6px; font-weight:700;">${q.options[q.correct]}</div>
+          <div style="margin-top:8px;">${escapeHtml(q.hint || "")} <span style="opacity:.9;">${escapeHtml(q.source || "")}</span></div>
+        `;
+        el.microHelp.innerHTML = `<span>📌 Revisa el contraste entre tu elección y la opción correcta.</span>`;
+      }
+
+      el.nextBtn.style.display = 'inline-flex';
+      el.nextBtn.disabled = false;
+      el.hintBtn.disabled = false;
+
+      updateTopStats();
+      updateProgress();
+      typesetMath(document.getElementById('quiz-content'));
+    }
+
+    function nextQuestion() {
+      if (!hasAnswered) return;
+      currentQuestion++;
+      if (currentQuestion < quizData.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function getResultMessage(percent) {
+      if (percent >= 90) return {
+        emoji: "🏆",
+        title: "¡Excelente dominio!",
+        text: "Tienes un manejo muy sólido de los conceptos de cálculo y topología trabajados.",
+        color: "excelente"
+      };
+      if (percent >= 70) return {
+        emoji: "👏",
+        title: "¡Muy buen trabajo!",
+        text: "Buen nivel general. Con un repaso breve de límites y continuidad, puedes subir mucho más.",
+        color: "muy-bien"
+      };
+      if (percent >= 50) return {
+        emoji: "📚",
+        title: "Buen intento",
+        text: "Vas por buen camino. Te conviene reforzar definiciones clave y ejemplos de límites por trayectorias.",
+        color: "medio"
+      };
+      return {
+        emoji: "💪",
+        title: "Sigue practicando",
+        text: "Repasa normas, abiertos/cerrados y continuidad. Con práctica guiada mejorarás rápido.",
+        color: "inicio"
+      };
+    }
+
+    function showResults() {
+      const total = quizData.length;
+      const correct = score;
+      const wrong = total - correct;
+      const percent = Math.round((correct / total) * 100);
+      const result = getResultMessage(percent);
+
+      el.progressBar.style.width = '100%';
+      el.progressLeft.textContent = `Progreso • ${total}/${total}`;
+      el.progressRight.textContent = '100%';
+      el.scorePill.textContent = correct;
+      el.accuracyPill.textContent = `${percent}%`;
+
+      el.quizContent.innerHTML = `
+        <div class="result-screen fade-up">
+          <div class="result-head">
+            <div class="result-emoji">${result.emoji}</div>
+            <h2>${result.title}</h2>
+            <p class="score-big">Puntuación: <span>${correct}</span> / ${total}</p>
+            <p class="result-sub">${result.text}</p>
+          </div>
+
+          <div class="result-stats">
+            <div class="stat-card">
+              <div class="label">Aciertos</div>
+              <div class="value">✅ ${correct}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Errores</div>
+              <div class="value">❌ ${wrong}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Precisión</div>
+              <div class="value">🎯 ${percent}%</div>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-primary" type="button" onclick="restartQuiz()">Reiniciar quiz</button>
+            <button class="btn btn-ghost" type="button" onclick="window.scrollTo({top:0, behavior:'smooth'})">Volver arriba</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      hasAnswered = false;
+      hintVisible = false;
+      selectedAnswerIndex = null;
+
+      el.quizContent.innerHTML = `
+        <div class="question-card fade-up">
+          <div class="question-meta">
+            <div id="question-count">Pregunta 1 de ${quizData.length}</div>
+            <div id="source-chip" class="source-chip" title="Referencia de apuntes">📘 <span>[1]</span></div>
+          </div>
+
+          <div class="question" id="question-text">Cargando pregunta...</div>
+
+          <div class="question-help">
+            <button id="hint-btn" class="btn btn-secondary" type="button" aria-expanded="false">
+              💡 Ver pista <span class="kbd">H</span>
+            </button>
+          </div>
+
+          <div id="hint-text" class="hint-panel" role="note"></div>
+
+          <div class="options-container" id="options-container" role="group" aria-label="Opciones de respuesta"></div>
+
+          <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+          <div class="actions-row">
+            <div class="micro-help" id="micro-help">
+              <span>Selecciona una opción para continuar.</span>
+            </div>
+            <button class="btn btn-primary" id="next-btn" type="button" style="display:none;">
+              Siguiente pregunta →
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Reenlazar referencias
+      el.questionCount = document.getElementById('question-count');
+      el.questionText = document.getElementById('question-text');
+      el.optionsContainer = document.getElementById('options-container');
+      el.hintBtn = document.getElementById('hint-btn');
+      el.hintText = document.getElementById('hint-text');
+      el.feedback = document.getElementById('feedback');
+      el.nextBtn = document.getElementById('next-btn');
+      el.sourceChip = document.getElementById('source-chip').querySelector('span');
+      el.microHelp = document.getElementById('micro-help');
+
+      bindEvents();
+      renderQuestion();
+    }
+
+    function bindEvents() {
+      el.hintBtn?.addEventListener('click', showHint);
+      el.nextBtn?.addEventListener('click', nextQuestion);
+    }
+
+    function handleKeyboard(e) {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const isTyping = ['input','textarea','select'].includes(tag);
+      if (isTyping) return;
+
+      if (e.key.toLowerCase() === 'h' && !document.querySelector('.result-screen')) {
+        e.preventDefault();
+        if (el.hintBtn && !el.hintBtn.disabled) showHint();
+        return;
+      }
+
+      const num = Number(e.key);
+      if ([1,2,3,4].includes(num) && !hasAnswered && !document.querySelector('.result-screen')) {
+        const q = quizData[currentQuestion];
+        if (q && q.options[num - 1] !== undefined) {
+          e.preventDefault();
+          checkAnswer(num - 1);
+        }
+        return;
+      }
+
+      if (e.key === 'Enter' && hasAnswered && el.nextBtn && el.nextBtn.style.display !== 'none') {
+        e.preventDefault();
+        nextQuestion();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyboard);
+
+    // Inicialización
+    bindEvents();
+    renderQuestion();
+  </script>
+</body>
+</html>
